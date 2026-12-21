@@ -585,6 +585,12 @@ class BAProblem:
         lm_to_local[selected_ids] = torch.arange(n_sel, dtype=torch.int32, device="cuda")
 
         max_kf_id = int(keyframes_ids.max())
+        if self.obs_size > 0:
+            # The observation list can reference keyframes that are not in this
+            # BA window and have a larger id (e.g. newer keyframes during the
+            # loop-closure local BA). Size the lookups to cover every keyframe id
+            # in the observations; the extra entries stay unselected (0 / -1).
+            max_kf_id = max(max_kf_id, int(self.obs_kf_ids[:self.obs_size].max()))
         kf_selected  = torch.zeros(max_kf_id + 1, dtype=torch.int32, device="cuda")
         kf_id_to_cam = torch.full( [max_kf_id + 1], -1, dtype=torch.int32, device="cuda")
         kf_selected [keyframes_ids.long()] = 1
